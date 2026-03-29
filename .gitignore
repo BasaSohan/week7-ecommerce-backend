@@ -1,0 +1,30 @@
+# ── Maven build output ────────────────────────────────────────────────────────
+target/
+*.jar
+*.war
+*.class
+
+# ── IDE files ─────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+.vscode/
+.eclipse/
+*.project
+*.classpath
+*.settings/
+
+# ── Spring Boot ───────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+application-prod.yml
+application-local.yml
+
+# ── Docker volumes ────────────────────────────────────────────────────────────
+postgres_data/
+
+# ── OS files ──────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db

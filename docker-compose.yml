@@ -1,0 +1,83 @@
+# =============================================================================
+# docker-compose.yml
+# Development environment for the E-Commerce Backend.
+#
+# Services:
+#   postgres  – PostgreSQL 15 database
+#   app       – Spring Boot application (built from source)
+#
+# Quick start:
+#   docker-compose up -d          # Start all services in the background
+#   docker-compose logs -f app    # Stream application logs
+#   docker-compose down -v        # Stop and remove containers + volumes
+# =============================================================================
+
+version: '3.8'
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 15 – primary relational database
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine          # Alpine base keeps the image small (~80 MB)
+    container_name: ecommerce-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB:       ecommerce_db
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: password
+
+    ports:
+      # Expose to the host so you can connect with psql or a GUI client
+      - "5432:5432"
+
+    volumes:
+      # Named volume: data persists across container restarts
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      # The app service waits for this check to pass before starting
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecommerce_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Spring Boot Application
+  # ---------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ecommerce-app
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      # Override application.yml datasource with Docker network hostnames
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/ecommerce_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      # Optionally set the active Spring profile (dev, prod, etc.)
+      SPRING_PROFILES_ACTIVE:     default
+
+    depends_on:
+      postgres:
+        # Wait for PostgreSQL healthcheck to pass before starting the app
+        condition: service_healthy
+
+    # Mount logs to the host for debugging without entering the container
+    volumes:
+      - ./logs:/app/logs
+
+# =============================================================================
+# Named Volumes
+# =============================================================================
+volumes:
+  postgres_data:
+    driver: local
